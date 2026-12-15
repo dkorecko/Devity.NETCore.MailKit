@@ -37,6 +37,43 @@ namespace Devity.NETCore.MailKit
             Options = mailKitOptions;
         }
 
+        #region TLS
+
+        /// <summary>
+        /// How the SMTP connection is secured. Without <see cref="MailKitOptions.Security"/>: plain
+        /// text (a local mail catcher such as Mailpit). With it: TLS from the first byte on port 465,
+        /// and STARTTLS on any other port (587, 25), where a server that does not offer STARTTLS is
+        /// refused rather than sent the password in plain text. The server's certificate is always
+        /// validated.
+        /// </summary>
+        public static SecureSocketOptions SmtpSocketOptions(MailKitOptions options) =>
+            SocketOptions(options, implicitTlsPort: 465, withoutSecurity: SecureSocketOptions.None);
+
+        /// <summary>As <see cref="SmtpSocketOptions"/>, with TLS from the first byte on port 995.</summary>
+        public static SecureSocketOptions Pop3SocketOptions(MailKitOptions options) =>
+            SocketOptions(options, implicitTlsPort: 995, withoutSecurity: SecureSocketOptions.StartTlsWhenAvailable);
+
+        /// <summary>As <see cref="SmtpSocketOptions"/>, with TLS from the first byte on port 993.</summary>
+        public static SecureSocketOptions ImapSocketOptions(MailKitOptions options) =>
+            SocketOptions(options, implicitTlsPort: 993, withoutSecurity: SecureSocketOptions.StartTlsWhenAvailable);
+
+        // Without Security, POP3 and IMAP keep what they did before (TLS when the server offers it).
+        private static SecureSocketOptions SocketOptions(
+            MailKitOptions options,
+            int implicitTlsPort,
+            SecureSocketOptions withoutSecurity
+        )
+        {
+            if (!options.Security)
+            {
+                return withoutSecurity;
+            }
+
+            return options.Port == implicitTlsPort ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+        }
+
+        #endregion
+
         #region Smtp
 
         /// <summary>
@@ -68,17 +105,7 @@ namespace Devity.NETCore.MailKit
         {
             var client = new SmtpClient();
 
-            client.ServerCertificateValidationCallback = (s, c, h, e) => true;
-
-            if (!Options.Security)
-            {
-                client.Connect(Options.Server, Options.Port, SecureSocketOptions.None);
-            }
-            else
-            {
-                // fix issue #6
-                client.Connect(Options.Server, Options.Port, SecureSocketOptions.Auto);
-            }
+            client.Connect(Options.Server, Options.Port, SmtpSocketOptions(Options));
 
             // Note: since we don't have an OAuth2 token, disable
             // the XOAUTH2 authentication mechanism.
@@ -117,8 +144,7 @@ namespace Devity.NETCore.MailKit
         {
             var client = new Pop3Client();
 
-            client.ServerCertificateValidationCallback = (s, c, h, e) => true;
-            client.Connect(Options.Server, Options.Port, Options.Security);
+            client.Connect(Options.Server, Options.Port, Pop3SocketOptions(Options));
 
             // Note: since we don't have an OAuth2 token, disable
             // the XOAUTH2 authentication mechanism.
@@ -153,7 +179,7 @@ namespace Devity.NETCore.MailKit
         {
             var client = new ImapClient();
 
-            client.Connect(Options.Server, Options.Port, Options.Security);
+            client.Connect(Options.Server, Options.Port, ImapSocketOptions(Options));
 
             // Note: since we don't have an OAuth2 token, disable
             // the XOAUTH2 authentication mechanism.
