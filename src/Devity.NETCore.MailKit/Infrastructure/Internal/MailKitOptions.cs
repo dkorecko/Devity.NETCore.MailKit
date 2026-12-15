@@ -42,7 +42,9 @@ namespace Devity.NETCore.MailKit.Infrastructure.Internal
         public string Password { get; set; }
 
         /// <summary>
-        /// enable security 
+        /// Encrypt the connection: TLS from the first byte on port 465 (993 for IMAP, 995 for
+        /// POP3), required STARTTLS on any other port. The server's certificate must be valid.
+        /// Leave it off only for a mail catcher on this machine, such as Mailpit.
         /// </summary>
         public bool Security { get; set; } = false;
     }

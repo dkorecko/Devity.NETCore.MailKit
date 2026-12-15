@@ -44,7 +44,8 @@ builder.Services.AddMailKit(optionBuilder =>
         Account = Configuration["Account"],
         Password = Configuration["Password"],
 
-        // enable ssl or tls
+        // TLS: from the first byte on port 465, required STARTTLS on any other port,
+        // and the server's certificate must be valid
         Security = true
     });
 });
